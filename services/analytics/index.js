@@ -1,5 +1,5 @@
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
 
 const app = express();
 app.use(express.json());
@@ -32,13 +32,13 @@ function getHourBucket(date = new Date()) {
  * POST /analytics/track
  * Receives click events from Redirect Service
  */
-app.post('/analytics/track', (req, res) => {
+app.post("/analytics/track", (req, res) => {
   metrics.trackRequests++;
 
   const { shortCode, userAgent, ip, timestamp } = req.body;
 
   if (!shortCode) {
-    return res.status(400).json({ error: 'shortCode is required' });
+    return res.status(400).json({ error: "shortCode is required" });
   }
 
   try {
@@ -72,8 +72,8 @@ app.post('/analytics/track', (req, res) => {
     res.json({ success: true });
   } catch (error) {
     metrics.analyticsErrors++;
-    console.error('Analytics tracking error:', error);
-    res.status(500).json({ error: 'Failed to track analytics' });
+    console.error("Analytics tracking error:", error);
+    res.status(500).json({ error: "Failed to track analytics" });
   }
 });
 
@@ -81,7 +81,7 @@ app.post('/analytics/track', (req, res) => {
  * GET /analytics/top
  * Get top N most clicked links
  */
-app.get('/analytics/top', (req, res) => {
+app.get("/analytics/top", (req, res) => {
   const { limit = 10 } = req.query;
 
   const sorted = Array.from(analytics.clicks.entries())
@@ -102,7 +102,7 @@ app.get('/analytics/top', (req, res) => {
  * GET /analytics/hourly
  * Get hourly traffic stats
  */
-app.get('/analytics/hourly', (req, res) => {
+app.get("/analytics/hourly", (req, res) => {
   const hourlyData = Array.from(analytics.hourlyStats.entries())
     .sort((a, b) => new Date(a[0]) - new Date(b[0]))
     .slice(-24) // Last 24 hours
@@ -113,7 +113,10 @@ app.get('/analytics/hourly', (req, res) => {
 
   res.json({
     hourlyStats: hourlyData,
-    totalClicks: Array.from(analytics.clicks.values()).reduce((a, b) => a + b, 0),
+    totalClicks: Array.from(analytics.clicks.values()).reduce(
+      (a, b) => a + b,
+      0,
+    ),
   });
 });
 
@@ -121,13 +124,13 @@ app.get('/analytics/hourly', (req, res) => {
  * GET /analytics/geolocation-simulation/:shortCode
  * Simulated geolocation data (IP addresses)
  */
-app.get('/analytics/geolocation-simulation/:shortCode', (req, res) => {
+app.get("/analytics/geolocation-simulation/:shortCode", (req, res) => {
   const { shortCode } = req.params;
   const details = analytics.clickDetails.get(shortCode) || [];
 
   const ipBreakdown = {};
   details.forEach((click) => {
-    const ip = click.ip || 'unknown';
+    const ip = click.ip || "unknown";
     ipBreakdown[ip] = (ipBreakdown[ip] || 0) + 1;
   });
 
@@ -146,7 +149,7 @@ app.get('/analytics/geolocation-simulation/:shortCode', (req, res) => {
  * GET /analytics/:shortCode
  * Get analytics for a specific short code
  */
-app.get('/analytics/:shortCode', (req, res) => {
+app.get("/analytics/:shortCode", (req, res) => {
   const { shortCode } = req.params;
   const { detailed } = req.query;
 
@@ -160,10 +163,10 @@ app.get('/analytics/:shortCode', (req, res) => {
   };
 
   // If detailed, include breakdown by user agent
-  if (detailed === 'true') {
+  if (detailed === "true") {
     const userAgentBreakdown = {};
     details.forEach((click) => {
-      const ua = click.userAgent || 'unknown';
+      const ua = click.userAgent || "unknown";
       userAgentBreakdown[ua] = (userAgentBreakdown[ua] || 0) + 1;
     });
     response.userAgentBreakdown = userAgentBreakdown;
@@ -176,18 +179,21 @@ app.get('/analytics/:shortCode', (req, res) => {
  * GET /stats
  * Analytics service metrics
  */
-app.get('/stats', (req, res) => {
-  const totalClicks = Array.from(analytics.clicks.values()).reduce((a, b) => a + b, 0);
+app.get("/stats", (req, res) => {
+  const totalClicks = Array.from(analytics.clicks.values()).reduce(
+    (a, b) => a + b,
+    0,
+  );
 
   res.json({
-    service: 'Analytics Service',
+    service: "Analytics Service",
     metrics,
     data: {
       totalClicks,
       uniqueShortCodes: analytics.clicks.size,
       totalDetailRecords: Array.from(analytics.clickDetails.values()).reduce(
         (sum, arr) => sum + arr.length,
-        0
+        0,
       ),
     },
     uptime: process.uptime(),
@@ -198,7 +204,7 @@ app.get('/stats', (req, res) => {
  * DELETE /analytics/:shortCode
  * Clean up analytics for a short code
  */
-app.delete('/analytics/:shortCode', (req, res) => {
+app.delete("/analytics/:shortCode", (req, res) => {
   const { shortCode } = req.params;
 
   analytics.clicks.delete(shortCode);

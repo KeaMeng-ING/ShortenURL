@@ -1,6 +1,6 @@
-const express = require('express');
-const axios = require('axios');
-const cors = require('cors');
+const express = require("express");
+const axios = require("axios");
+const cors = require("cors");
 
 const app = express();
 app.use(express.json());
@@ -23,8 +23,10 @@ const metrics = {
 };
 
 // Configuration
-const SHORTENER_SERVICE_URL = process.env.SHORTENER_URL || 'http://localhost:3000';
-const ANALYTICS_SERVICE_URL = process.env.ANALYTICS_URL || 'http://localhost:3002';
+const SHORTENER_SERVICE_URL =
+  process.env.SHORTENER_URL || "http://localhost:3000";
+const ANALYTICS_SERVICE_URL =
+  process.env.ANALYTICS_URL || "http://localhost:3002";
 
 /**
  * Fetch URL from Shortener Service with caching
@@ -43,7 +45,7 @@ async function resolveUrl(shortCode) {
   try {
     const response = await axios.get(
       `${SHORTENER_SERVICE_URL}/urls/${shortCode}`,
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
     const data = response.data;
@@ -68,7 +70,7 @@ async function sendAnalytics(shortCode, userAgent, ip) {
         ip,
         timestamp: new Date(),
       },
-      { timeout: 3000 }
+      { timeout: 3000 },
     );
   } catch (error) {
     metrics.analyticsErrors++;
@@ -81,27 +83,33 @@ async function sendAnalytics(shortCode, userAgent, ip) {
  * GET /health
  * Health check for load balancer
  */
-app.get('/health', (req, res) => {
-  res.json({ status: 'healthy', service: 'Redirect Service' });
+app.get("/health", (req, res) => {
+  res.json({ status: "healthy", service: "Redirect Service" });
 });
 
 /**
  * GET /stats
  * Service metrics - shows why this service needs independent scaling
  */
-app.get('/stats', (req, res) => {
+app.get("/stats", (req, res) => {
   const successRate =
     metrics.redirectRequests > 0
-      ? ((metrics.successfulRedirects / metrics.redirectRequests) * 100).toFixed(2)
+      ? (
+          (metrics.successfulRedirects / metrics.redirectRequests) *
+          100
+        ).toFixed(2)
       : 0;
 
   const cacheHitRate =
-    (metrics.cacheHits + metrics.cacheMisses) > 0
-      ? ((metrics.cacheHits / (metrics.cacheHits + metrics.cacheMisses)) * 100).toFixed(2)
+    metrics.cacheHits + metrics.cacheMisses > 0
+      ? (
+          (metrics.cacheHits / (metrics.cacheHits + metrics.cacheMisses)) *
+          100
+        ).toFixed(2)
       : 0;
 
   res.json({
-    service: 'Redirect Service',
+    service: "Redirect Service",
     metrics: {
       ...metrics,
       successRate: `${successRate}%`,
@@ -119,7 +127,7 @@ app.get('/stats', (req, res) => {
  * GET /:shortCode
  * Main redirect endpoint - will get 100x more traffic than shortener
  */
-app.get('/:shortCode', async (req, res) => {
+app.get("/:shortCode", async (req, res) => {
   const startTime = Date.now();
   metrics.redirectRequests++;
 
@@ -128,7 +136,7 @@ app.get('/:shortCode', async (req, res) => {
   // Validate short code format
   if (!shortCode || shortCode.length === 0 || shortCode.length > 10) {
     metrics.notFound++;
-    return res.status(404).json({ error: 'Invalid short code' });
+    return res.status(404).json({ error: "Invalid short code" });
   }
 
   try {
@@ -137,14 +145,14 @@ app.get('/:shortCode', async (req, res) => {
 
     if (!urlData) {
       metrics.notFound++;
-      return res.status(404).json({ error: 'Short code not found' });
+      return res.status(404).json({ error: "Short code not found" });
     }
 
     metrics.successfulRedirects++;
 
     // Send analytics asynchronously (don't wait)
-    const userAgent = req.get('user-agent') || 'unknown';
-    const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+    const userAgent = req.get("user-agent") || "unknown";
+    const clientIp = req.ip || req.connection.remoteAddress || "unknown";
     sendAnalytics(shortCode, userAgent, clientIp);
 
     // Track response time
@@ -152,13 +160,14 @@ app.get('/:shortCode', async (req, res) => {
     metrics.responseTimes.push(responseTime);
     if (metrics.responseTimes.length > 1000) metrics.responseTimes.shift();
     metrics.avgResponseTime =
-      metrics.responseTimes.reduce((a, b) => a + b, 0) / metrics.responseTimes.length;
+      metrics.responseTimes.reduce((a, b) => a + b, 0) /
+      metrics.responseTimes.length;
 
     // Perform redirect
     res.redirect(301, urlData.longUrl);
   } catch (error) {
     metrics.notFound++;
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 

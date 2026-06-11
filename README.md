@@ -35,9 +35,11 @@ A metrics-focused microservices demonstration showing how independent services s
 ## 📊 Service Overview
 
 ### Service A: Shortener Service (Port 3000)
+
 **Purpose:** Create short URLs and manage the URL database
 
 **Endpoints:**
+
 - `POST /shorten` - Create a short URL
 - `GET /urls/:shortCode` - Get URL details
 - `GET /stats` - Service metrics
@@ -61,9 +63,11 @@ Response:
 ```
 
 ### Service B: Redirect Service (Port 3001)
+
 **Purpose:** Redirect short codes to long URLs with caching
 
 **Endpoints:**
+
 - `GET /:shortCode` - Redirect to long URL (MAIN ENDPOINT)
 - `GET /health` - Health check
 - `GET /stats` - Service metrics
@@ -72,6 +76,7 @@ Response:
 **Scaling:** **SCALE THIS INDEPENDENTLY** - Add multiple instances behind a load balancer
 
 **Features:**
+
 - URL caching (5-minute TTL) to reduce load on Shortener
 - Fire-and-forget analytics to not block redirects
 - Response time tracking
@@ -96,9 +101,11 @@ GET /ABC123
 ```
 
 ### Service C: Analytics Service (Port 3002)
+
 **Purpose:** Track and aggregate click metrics
 
 **Endpoints:**
+
 - `POST /analytics/track` - Record a click event
 - `GET /analytics/:shortCode` - Get stats for a link
 - `GET /analytics/top` - Get top N links
@@ -109,6 +116,7 @@ GET /ABC123
 **Scaling:** Can scale with Redirect Service, but independent if needed
 
 **Features:**
+
 - Click tracking with timestamps
 - User agent breakdown
 - Hourly traffic aggregation
@@ -116,9 +124,11 @@ GET /ABC123
 - Memory-efficient (keeps last 1000 clicks per link)
 
 ### Service D: Auth Service (Port 3003)
+
 **Purpose:** User registration, login, and JWT issuance
 
 **Endpoints:**
+
 - `POST /auth/register` - Register a new user
 - `POST /auth/login` - Login and receive a JWT
 - `GET /auth/me` - Get the current user from a bearer token
@@ -139,9 +149,11 @@ Response:
 ```
 
 ### API Gateway (Port 8080)
+
 **Purpose:** Single entry point - routes requests to the right service, validates JWTs, and rate-limits traffic
 
 **Routes:**
+
 - `POST /api/auth/register` / `POST /api/auth/login` - Proxied to Auth Service (public)
 - `GET /r/:shortCode` - Proxied to Redirect Service (public, main traffic path)
 - `POST /api/shorten`, `GET /api/urls/:shortCode` - Proxied to Shortener Service (**JWT required**)
@@ -150,6 +162,7 @@ Response:
 - `GET /stats` - Gateway metrics (requests, auth failures, rate limiting, proxy errors)
 
 **Features:**
+
 - Stateless JWT validation (shared `JWT_SECRET` with Auth Service - no extra network hop)
 - Per-IP rate limiting (default 300 req/min, configurable via `RATE_LIMIT_MAX`)
 - Path-based routing via `http-proxy-middleware`
@@ -173,6 +186,7 @@ curl -L http://localhost:8080/r/ABC123
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 - Node.js 14+
 - npm
 
@@ -185,11 +199,13 @@ npm install
 ### Running the Services
 
 **Option 1: Run all five services**
+
 ```bash
 npm start
 ```
 
 **Option 2: Run services individually in separate terminals**
+
 ```bash
 # Terminal 1
 npm run shortener
@@ -215,6 +231,7 @@ npm test
 ```
 
 The test will:
+
 1. Create 5 short URLs
 2. Simulate 100 redirects
 3. Check analytics data
@@ -236,11 +253,13 @@ Analytics Service:  1000 requests/minute (but async, low latency)
 ### Key Metrics to Watch
 
 **Redirect Service (the bottleneck):**
+
 - **Cache Hit Rate** - Should improve with repeated traffic
 - **Response Time** - Should be < 5ms on cache hits
 - **Success Rate** - Should be > 99%
 
 **Analytics Service:**
+
 - **Track Requests** - Should match redirect requests
 - **Unique Codes Tracked** - Number of different short links
 - **Errors** - Should be minimal due to fire-and-forget pattern
@@ -248,6 +267,7 @@ Analytics Service:  1000 requests/minute (but async, low latency)
 ## 🔧 Production Scaling Strategy
 
 ### Current Single-Instance Setup
+
 ```
 1 × Shortener Service  (port 3000)
 1 × Redirect Service   (port 3001)
@@ -255,6 +275,7 @@ Analytics Service:  1000 requests/minute (but async, low latency)
 ```
 
 ### Recommended Production Setup (10,000 requests/day)
+
 ```
 1 × Shortener Service  (port 3000)  - Low traffic
 5 × Redirect Service   (ports 3001-3005) - Behind load balancer
@@ -262,6 +283,7 @@ Analytics Service:  1000 requests/minute (but async, low latency)
 ```
 
 ### For Ultra-Scale (1M requests/day)
+
 ```
 2 × Shortener Service  (with read replicas)
 50 × Redirect Service  (with advanced caching - Redis)
@@ -342,6 +364,7 @@ RATE_LIMIT_MAX=300
 ## 🔍 Example Usage
 
 ### Create a short URL
+
 ```bash
 curl -X POST http://localhost:3000/shorten \
   -H "Content-Type: application/json" \
@@ -351,6 +374,7 @@ curl -X POST http://localhost:3000/shorten \
 ```
 
 **Response:**
+
 ```json
 {
   "shortCode": "XYZ789",
@@ -361,16 +385,19 @@ curl -X POST http://localhost:3000/shorten \
 ```
 
 ### Get redirect stats
+
 ```bash
 curl http://localhost:3001/stats | jq .
 ```
 
 ### Get analytics for a link
+
 ```bash
 curl http://localhost:3002/analytics/XYZ789?detailed=true | jq .
 ```
 
 ### Get top links
+
 ```bash
 curl http://localhost:3002/analytics/top?limit=10 | jq .
 ```
@@ -378,7 +405,9 @@ curl http://localhost:3002/analytics/top?limit=10 | jq .
 ## 📊 Metrics Available
 
 ### Per-Service Metrics
+
 Each service exposes `/stats` endpoint showing:
+
 - Request counts
 - Error rates
 - Success rates
@@ -387,7 +416,9 @@ Each service exposes `/stats` endpoint showing:
 - Click counts (Analytics)
 
 ### Real-World Monitoring
+
 In production, hook these into:
+
 - Prometheus (metrics collection)
 - Grafana (visualization)
 - ELK Stack (logging)
@@ -424,6 +455,7 @@ In production, hook these into:
 ## 📚 Learning Outcomes
 
 This project demonstrates:
+
 - ✅ Microservices architecture principles
 - ✅ Independent service scaling
 - ✅ Async event handling (fire-and-forget)
@@ -439,6 +471,7 @@ MIT
 ## 🤝 Contributing
 
 Feel free to extend this example with:
+
 - Database integration (PostgreSQL)
 - Redis caching layer
 - Docker containerization

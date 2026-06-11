@@ -1,5 +1,5 @@
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
 
 const app = express();
 app.use(express.json());
@@ -35,7 +35,7 @@ const metrics = {
  * Request body: { longUrl: "https://example.com/very/long/path" }
  * Response: { shortCode: "ABC123", shortUrl: "http://localhost:3000/ABC123", longUrl: "..." }
  */
-app.post('/shorten', (req, res) => {
+app.post("/shorten", (req, res) => {
   metrics.shortenRequests++;
 
   const { longUrl } = req.body;
@@ -43,12 +43,12 @@ app.post('/shorten', (req, res) => {
   // Validation
   if (!longUrl) {
     metrics.errors++;
-    return res.status(400).json({ error: 'longUrl is required' });
+    return res.status(400).json({ error: "longUrl is required" });
   }
 
   if (!isValidUrl(longUrl)) {
     metrics.errors++;
-    return res.status(400).json({ error: 'Invalid URL format' });
+    return res.status(400).json({ error: "Invalid URL format" });
   }
 
   try {
@@ -57,7 +57,7 @@ app.post('/shorten', (req, res) => {
       if (data.longUrl === longUrl) {
         return res.status(200).json({
           shortCode: code,
-          shortUrl: `http://localhost:3001/${code}`,
+          shortUrl: `http://localhost:8080/r/${code}`,
           longUrl,
           isNew: false,
         });
@@ -74,7 +74,9 @@ app.post('/shorten', (req, res) => {
 
     if (attempts >= 100) {
       metrics.errors++;
-      return res.status(500).json({ error: 'Could not generate unique short code' });
+      return res
+        .status(500)
+        .json({ error: "Could not generate unique short code" });
     }
 
     // Store in database
@@ -88,13 +90,13 @@ app.post('/shorten', (req, res) => {
 
     res.status(201).json({
       shortCode,
-      shortUrl: `http://localhost:3001/${shortCode}`,
+      shortUrl: `http://localhost:8080/r/${shortCode}`,
       longUrl,
       isNew: true,
     });
   } catch (error) {
     metrics.errors++;
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
@@ -102,12 +104,12 @@ app.post('/shorten', (req, res) => {
  * GET /urls/:shortCode
  * Returns URL details without incrementing analytics
  */
-app.get('/urls/:shortCode', (req, res) => {
+app.get("/urls/:shortCode", (req, res) => {
   const { shortCode } = req.params;
   const urlData = urlDatabase.get(shortCode);
 
   if (!urlData) {
-    return res.status(404).json({ error: 'Short code not found' });
+    return res.status(404).json({ error: "Short code not found" });
   }
 
   res.json({
@@ -122,9 +124,9 @@ app.get('/urls/:shortCode', (req, res) => {
  * GET /stats
  * Service metrics
  */
-app.get('/stats', (req, res) => {
+app.get("/stats", (req, res) => {
   res.json({
-    service: 'Shortener Service',
+    service: "Shortener Service",
     metrics,
     totalUrls: urlDatabase.size,
     uptime: process.uptime(),
@@ -135,11 +137,11 @@ app.get('/stats', (req, res) => {
  * POST /analytics/increment
  * Called by Redirect Service when a link is clicked
  */
-app.post('/analytics/increment', (req, res) => {
+app.post("/analytics/increment", (req, res) => {
   const { shortCode } = req.body;
 
   if (!shortCode) {
-    return res.status(400).json({ error: 'shortCode is required' });
+    return res.status(400).json({ error: "shortCode is required" });
   }
 
   const urlData = urlDatabase.get(shortCode);

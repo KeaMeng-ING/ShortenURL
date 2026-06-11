@@ -1,18 +1,21 @@
-const express = require('express');
-const cors = require('cors');
-const jwt = require('jsonwebtoken');
-const rateLimit = require('express-rate-limit');
-const { createProxyMiddleware } = require('http-proxy-middleware');
+const express = require("express");
+const cors = require("cors");
+const jwt = require("jsonwebtoken");
+const rateLimit = require("express-rate-limit");
+const { createProxyMiddleware } = require("http-proxy-middleware");
 
 const app = express();
 app.use(cors());
 
 // Configuration
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production';
-const SHORTENER_SERVICE_URL = process.env.SHORTENER_URL || 'http://localhost:3000';
-const REDIRECT_SERVICE_URL = process.env.REDIRECT_URL || 'http://localhost:3001';
-const ANALYTICS_SERVICE_URL = process.env.ANALYTICS_URL || 'http://localhost:3002';
-const AUTH_SERVICE_URL = process.env.AUTH_URL || 'http://localhost:3003';
+const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
+const SHORTENER_SERVICE_URL =
+  process.env.SHORTENER_URL || "http://localhost:3000";
+const REDIRECT_SERVICE_URL =
+  process.env.REDIRECT_URL || "http://localhost:3001";
+const ANALYTICS_SERVICE_URL =
+  process.env.ANALYTICS_URL || "http://localhost:3002";
+const AUTH_SERVICE_URL = process.env.AUTH_URL || "http://localhost:3003";
 
 // Metrics
 const metrics = {
@@ -32,17 +35,17 @@ app.use((req, res, next) => {
  * GET /health
  * Health check for load balancer
  */
-app.get('/health', (req, res) => {
-  res.json({ status: 'healthy', service: 'API Gateway' });
+app.get("/health", (req, res) => {
+  res.json({ status: "healthy", service: "API Gateway" });
 });
 
 /**
  * GET /stats
  * Gateway metrics
  */
-app.get('/stats', (req, res) => {
+app.get("/stats", (req, res) => {
   res.json({
-    service: 'API Gateway',
+    service: "API Gateway",
     metrics,
     uptime: process.uptime(),
   });
@@ -56,7 +59,9 @@ const limiter = rateLimit({
   legacyHeaders: false,
   handler: (req, res) => {
     metrics.rateLimited++;
-    res.status(429).json({ error: 'Too many requests, please try again later' });
+    res
+      .status(429)
+      .json({ error: "Too many requests, please try again later" });
   },
 });
 app.use(limiter);
@@ -65,12 +70,12 @@ app.use(limiter);
  * JWT auth middleware - validates Bearer tokens locally (stateless)
  */
 function requireAuth(req, res, next) {
-  const authHeader = req.get('authorization') || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const authHeader = req.get("authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
 
   if (!token) {
     metrics.unauthorizedRequests++;
-    return res.status(401).json({ error: 'Missing bearer token' });
+    return res.status(401).json({ error: "Missing bearer token" });
   }
 
   try {
@@ -79,7 +84,7 @@ function requireAuth(req, res, next) {
     next();
   } catch (error) {
     metrics.unauthorizedRequests++;
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
 }
 
@@ -94,24 +99,36 @@ function proxy(target, pathRewrite) {
     on: {
       error: (err, req, res) => {
         metrics.proxyErrors++;
-        res.status(502).json({ error: 'Bad gateway', target });
+        res.status(502).json({ error: "Bad gateway", target });
       },
     },
   });
 }
 
 // Public: Auth routes (register/login)
-app.use('/api/auth', proxy(AUTH_SERVICE_URL, { '^/api/auth': '/auth' }));
+app.use("/api/auth", proxy(AUTH_SERVICE_URL, { "^/api/auth": "/auth" }));
 
 // Public: Redirect (heavy traffic, main short-link endpoint)
-app.use('/r', proxy(REDIRECT_SERVICE_URL, { '^/r': '' }));
+app.use("/r", proxy(REDIRECT_SERVICE_URL, { "^/r": "" }));
 
 // Protected: Shortener (create/manage short URLs)
-app.use('/api/shorten', requireAuth, proxy(SHORTENER_SERVICE_URL, { '^/api/shorten': '/shorten' }));
-app.use('/api/urls', requireAuth, proxy(SHORTENER_SERVICE_URL, { '^/api/urls': '/urls' }));
+app.use(
+  "/api/shorten",
+  requireAuth,
+  proxy(SHORTENER_SERVICE_URL, { "^/api/shorten": "/shorten" }),
+);
+app.use(
+  "/api/urls",
+  requireAuth,
+  proxy(SHORTENER_SERVICE_URL, { "^/api/urls": "/urls" }),
+);
 
 // Protected: Analytics
-app.use('/api/analytics', requireAuth, proxy(ANALYTICS_SERVICE_URL, { '^/api/analytics': '/analytics' }));
+app.use(
+  "/api/analytics",
+  requireAuth,
+  proxy(ANALYTICS_SERVICE_URL, { "^/api/analytics": "/analytics" }),
+);
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
