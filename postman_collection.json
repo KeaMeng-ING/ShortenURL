@@ -1,0 +1,567 @@
+{
+  "info": {
+    "name": "URL Shortener Microservices",
+    "description": "Collection for the Shortener (3000), Redirect (3001), and Analytics (3002) microservices.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "b5f3a1f0-1f2e-4d3c-9c8a-1a2b3c4d5e6f"
+  },
+  "variable": [
+    { "key": "shortenerUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "redirectUrl", "value": "http://localhost:3001", "type": "string" },
+    { "key": "analyticsUrl", "value": "http://localhost:3002", "type": "string" },
+    { "key": "authUrl", "value": "http://localhost:3003", "type": "string" },
+    { "key": "gatewayUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "shortCode", "value": "ABC123", "type": "string" },
+    { "key": "username", "value": "alice", "type": "string" },
+    { "key": "password", "value": "hunter12", "type": "string" },
+    { "key": "token", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Shortener Service (3000)",
+      "item": [
+        {
+          "name": "Create Short URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('shortCode', data.shortCode);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"longUrl\": \"https://github.com/facebook/react/blob/main/README.md\"\n}"
+            },
+            "url": {
+              "raw": "{{shortenerUrl}}/shorten",
+              "host": ["{{shortenerUrl}}"],
+              "path": ["shorten"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get URL Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{shortenerUrl}}/urls/{{shortCode}}",
+              "host": ["{{shortenerUrl}}"],
+              "path": ["urls", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Increment Click (internal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortCode\": \"{{shortCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{shortenerUrl}}/analytics/increment",
+              "host": ["{{shortenerUrl}}"],
+              "path": ["analytics", "increment"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Service Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{shortenerUrl}}/stats",
+              "host": ["{{shortenerUrl}}"],
+              "path": ["stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Redirect Service (3001)",
+      "item": [
+        {
+          "name": "Redirect to Long URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{redirectUrl}}/{{shortCode}}",
+              "host": ["{{redirectUrl}}"],
+              "path": ["{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{redirectUrl}}/health",
+              "host": ["{{redirectUrl}}"],
+              "path": ["health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Service Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{redirectUrl}}/stats",
+              "host": ["{{redirectUrl}}"],
+              "path": ["stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Analytics Service (3002)",
+      "item": [
+        {
+          "name": "Track Click Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortCode\": \"{{shortCode}}\",\n  \"userAgent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\",\n  \"ip\": \"192.168.1.100\",\n  \"timestamp\": \"2024-05-27T10:30:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{analyticsUrl}}/analytics/track",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["analytics", "track"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Analytics for Link",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{analyticsUrl}}/analytics/{{shortCode}}?detailed=true",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["analytics", "{{shortCode}}"],
+              "query": [
+                { "key": "detailed", "value": "true" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Top Links",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{analyticsUrl}}/analytics/top?limit=10",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["analytics", "top"],
+              "query": [
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Hourly Traffic Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{analyticsUrl}}/analytics/hourly",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["analytics", "hourly"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Geolocation Simulation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{analyticsUrl}}/analytics/geolocation-simulation/{{shortCode}}",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["analytics", "geolocation-simulation", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Service Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{analyticsUrl}}/stats",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["stats"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Analytics for Link",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{analyticsUrl}}/analytics/{{shortCode}}",
+              "host": ["{{analyticsUrl}}"],
+              "path": ["analytics", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth Service (3003)",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/register",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/auth/me",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Service Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/stats",
+              "host": ["{{authUrl}}"],
+              "path": ["stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "API Gateway (8080)",
+      "item": [
+        {
+          "name": "Register (via Gateway)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/api/auth/register",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/api/auth/login",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Short URL (auth required)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('shortCode', data.shortCode);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"longUrl\": \"https://github.com/facebook/react/blob/main/README.md\"\n}"
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/api/shorten",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "shorten"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get URL Details (auth required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/urls/{{shortCode}}",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "urls", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Redirect to Long URL (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/r/{{shortCode}}",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["r", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Analytics for Link (auth required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/analytics/{{shortCode}}?detailed=true",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "analytics", "{{shortCode}}"],
+              "query": [
+                { "key": "detailed", "value": "true" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Top Links (auth required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/analytics/top?limit=10",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "analytics", "top"],
+              "query": [
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Hourly Traffic Stats (auth required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/analytics/hourly",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "analytics", "hourly"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Geolocation Simulation (auth required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/analytics/geolocation-simulation/{{shortCode}}",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "analytics", "geolocation-simulation", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Analytics for Link (auth required)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/analytics/{{shortCode}}",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "analytics", "{{shortCode}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Gateway Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/stats",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

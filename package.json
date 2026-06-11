@@ -1,0 +1,40 @@
+{
+  "name": "url-shortener-microservices",
+  "version": "1.0.0",
+  "description": "URL Shortener with Analytics - Metrics-Focused Microservices Architecture",
+  "main": "services/shortener/index.js",
+  "scripts": {
+    "start": "node services/shortener/index.js & node services/redirect/index.js & node services/analytics/index.js & node services/auth/index.js & node services/gateway/index.js",
+    "shortener": "node services/shortener/index.js",
+    "redirect": "node services/redirect/index.js",
+    "analytics": "node services/analytics/index.js",
+    "auth": "node services/auth/index.js",
+    "gateway": "node services/gateway/index.js",
+    "dev": "nodemon services/shortener/index.js & nodemon services/redirect/index.js & nodemon services/analytics/index.js & nodemon services/auth/index.js & nodemon services/gateway/index.js",
+    "test": "node test/test-load.js"
+  },
+  "keywords": [
+    "microservices",
+    "url-shortener",
+    "analytics",
+    "express",
+    "scalability",
+    "api-gateway",
+    "auth",
+    "jwt"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "axios": "^1.6.0",
+    "cors": "^2.8.5",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3",
+    "http-proxy-middleware": "^2.0.6",
+    "express-rate-limit": "^7.1.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

@@ -1,0 +1,134 @@
+version: '3.9'
+
+services:
+  # Service A: Shortener Service
+  shortener:
+    build:
+      context: .
+      dockerfile: services/shortener/Dockerfile
+    container_name: shortener-service
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./services/shortener/index.js:/app/services/shortener/index.js
+
+  # Service B: Redirect Service (heavy traffic)
+  redirect:
+    build:
+      context: .
+      dockerfile: services/redirect/Dockerfile
+    container_name: redirect-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - SHORTENER_URL=http://shortener:3000
+      - ANALYTICS_URL=http://analytics:3002
+      - NODE_ENV=production
+    depends_on:
+      shortener:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./services/redirect/index.js:/app/services/redirect/index.js
+
+  # Service C: Analytics Service
+  analytics:
+    build:
+      context: .
+      dockerfile: services/analytics/Dockerfile
+    container_name: analytics-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./services/analytics/index.js:/app/services/analytics/index.js
+
+  # Service D: Auth Service
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: auth-service
+    ports:
+      - "3003:3003"
+    environment:
+      - PORT=3003
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-change-in-production}
+      - JWT_EXPIRES_IN=1h
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./services/auth/index.js:/app/services/auth/index.js
+
+  # Service E: API Gateway (single entry point)
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-change-in-production}
+      - SHORTENER_URL=http://shortener:3000
+      - REDIRECT_URL=http://redirect:3001
+      - ANALYTICS_URL=http://analytics:3002
+      - AUTH_URL=http://auth:3003
+      - RATE_LIMIT_MAX=300
+      - NODE_ENV=production
+    depends_on:
+      shortener:
+        condition: service_healthy
+      redirect:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./services/gateway/index.js:/app/services/gateway/index.js
+
+networks:
+  default:
+    name: shortener-network
+    driver: bridge
+
+# Usage:
+# docker-compose up -d
+# docker-compose logs -f
+# docker-compose down

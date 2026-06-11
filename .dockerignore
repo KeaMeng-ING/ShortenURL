@@ -1,0 +1,39 @@
+# Dependencies (installed inside the image via npm ci)
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Git
+.git/
+.gitignore
+
+# Docs
+README.md
+API_DOCUMENTATION.md
+*.md
+
+# Tests
+test/
+
+# Postman
+postman_collection.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+
+# Coverage
+coverage/
